@@ -3,13 +3,17 @@ import re
 from telethon import TelegramClient, events
 from deep_translator import GoogleTranslator
 
-# === CONFIG (from Render Environment Variables) ===
+# === CONFIG from Environment Variables ===
 api_id = int(os.getenv("API_ID"))
 api_hash = os.getenv("API_HASH")
 source_channel = int(os.getenv("SOURCE_CHANNEL"))
 target_channel = os.getenv("TARGET_CHANNEL")
 
-client = TelegramClient("forwarder", api_id, api_hash)
+# === Use secret session file uploaded to Render ===
+# Upload your 'forwarder.session' to Render → Advanced → Secret Files
+session_path = "/etc/secrets/forwarder.session"
+
+client = TelegramClient(session_path, api_id, api_hash)
 
 # === Price Adjustments ===
 def adjust_prices(text):
