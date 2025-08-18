@@ -1,7 +1,7 @@
 import os
 import re
 from telethon import TelegramClient, events
-from googletrans import Translator
+from deep_translator import GoogleTranslator
 
 # === CONFIG (from Render Environment Variables) ===
 api_id = int(os.getenv("API_ID"))
@@ -10,7 +10,6 @@ source_channel = int(os.getenv("SOURCE_CHANNEL"))
 target_channel = os.getenv("TARGET_CHANNEL")
 
 client = TelegramClient("forwarder", api_id, api_hash)
-translator = Translator()
 
 # === Price Adjustments ===
 def adjust_prices(text):
@@ -39,7 +38,11 @@ async def handler(event):
     final_text = None
     if text:
         adjusted = adjust_prices(text)
-        final_text = translator.translate(adjusted, dest="ar").text
+        try:
+            final_text = GoogleTranslator(source='auto', target='ar').translate(adjusted)
+        except Exception as e:
+            print(f"Translation failed: {e}")
+            final_text = adjusted  # fallback to adjusted text
 
     await client.send_message(
         target_channel,
