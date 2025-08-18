@@ -1,16 +1,18 @@
-from telethon import TelegramClient, events
-from googletrans import Translator
+import os
 import re
-# === CONFIG ===
-api_id = 25345192      # replace with your api_id
-api_hash = "c42c84c808b4d5fccdb080cf106f9a19"  # replace with your api_hash
-source_channel = -1002354707631   # channel username or ID
-target_channel = "PowerByForex"   # your channel username or ID
+from telethon import TelegramClient, events
+from deep_translator import GoogleTranslator
 
+# === CONFIG from Environment Variables ===
+api_id = int(os.getenv("API_ID"))
+api_hash = os.getenv("API_HASH")
+source_channel = int(os.getenv("SOURCE_CHANNEL"))  # Channel ID
+target_channel = os.getenv("TARGET_CHANNEL")        # Channel username
+
+# Initialize Telethon client using session file
 client = TelegramClient("forwarder", api_id, api_hash)
-translator = Translator()
 
-# Adjust prices
+# Adjust prices function
 def adjust_prices(text):
     if not text:
         return text
@@ -28,6 +30,7 @@ def adjust_prices(text):
             text = text.replace(m.group(0), f"{asset} {new_price}")
     return text
 
+# Event handler for new messages
 @client.on(events.NewMessage(chats=source_channel))
 async def handler(event):
     text = event.raw_text
@@ -36,7 +39,8 @@ async def handler(event):
     final_text = None
     if text:
         adjusted = adjust_prices(text)
-        final_text = translator.translate(adjusted, dest="ar").text
+        # Translate to Arabic using deep-translator
+        final_text = GoogleTranslator(source='auto', target='ar').translate(adjusted)
 
     await client.send_message(
         target_channel,
@@ -44,6 +48,7 @@ async def handler(event):
         file=media
     )
 
+# Start the client
 print("🚀 Bot is running...")
 client.start()
 client.run_until_disconnected()
