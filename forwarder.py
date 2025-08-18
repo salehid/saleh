@@ -1,59 +1,49 @@
 import os
-import re
+import asyncio
 from telethon import TelegramClient, events
 from deep_translator import GoogleTranslator
 
-# === CONFIG from Environment Variables ===
-api_id = int(os.getenv("API_ID"))
-api_hash = os.getenv("API_HASH")
-source_channel = int(os.getenv("SOURCE_CHANNEL"))
-target_channel = os.getenv("TARGET_CHANNEL")
+# -----------------------------
+# Environment Variables
+# -----------------------------
+api_id = int(os.getenv("API_ID"))            # Your Telegram API ID
+api_hash = os.getenv("API_HASH")             # Your Telegram API Hash
+string_session = os.getenv("STRING_SESSION") # Your Telegram String Session
 
-# === Use secret session file uploaded to Render ===
-# Upload your 'forwarder.session' to Render → Advanced → Secret Files
-session_path = "/etc/secrets/forwarder.session"
+source_channel = os.getenv("SOURCE_CHANNEL") # e.g., "@sourcechannel"
+target_channel = os.getenv("TARGET_CHANNEL") # e.g., "@targetchannel"
 
-client = TelegramClient(session_path, api_id, api_hash)
+# -----------------------------
+# Initialize Telegram Client
+# -----------------------------
+client = TelegramClient(
+    session=string_session,
+    api_id=api_id,
+    api_hash=api_hash
+)
 
-# === Price Adjustments ===
-def adjust_prices(text):
-    if not text:
-        return text
-    patterns = {
-        "US100": -20,
-        "US30": -13,
-        "US500": -7,
-        "XAUUSD": 0
-    }
-    for asset, delta in patterns.items():
-        matches = re.finditer(rf"({asset}\s+)(\d+(\.\d+)?)", text)
-        for m in matches:
-            old_price = float(m.group(2))
-            new_price = old_price + delta
-            text = text.replace(m.group(0), f"{asset} {new_price}")
-    return text
-
-# === Event Handler ===
+# -----------------------------
+# Translate & Forward Function
+# -----------------------------
 @client.on(events.NewMessage(chats=source_channel))
 async def handler(event):
-    text = event.raw_text
-    media = event.media
+    try:
+        original_text = event.message.message
+        # Translate to English (change target language if needed)
+        translated_text = GoogleTranslator(source='auto', target='en').translate(original_text)
+        await client.send_message(target_channel, translated_text)
+        print(f"Forwarded message: {translated_text}")
+    except Exception as e:
+        print(f"Error: {e}")
 
-    final_text = None
-    if text:
-        adjusted = adjust_prices(text)
-        try:
-            final_text = GoogleTranslator(source='auto', target='ar').translate(adjusted)
-        except Exception as e:
-            print(f"Translation failed: {e}")
-            final_text = adjusted  # fallback to adjusted text
+# -----------------------------
+# Run the client
+# -----------------------------
+async def main():
+    print("Bot is running...")
+    await client.start()
+    # Keep the client running
+    await client.run_until_disconnected()
 
-    await client.send_message(
-        target_channel,
-        final_text if final_text else "",
-        file=media
-    )
-
-print("🚀 Bot is running...")
-client.start()
-client.run_until_disconnected()
+if __name__ == "__main__":
+    asyncio.run(main())
