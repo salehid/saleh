@@ -1,16 +1,18 @@
+import os
+import re
 from telethon import TelegramClient, events
 from googletrans import Translator
-import re
-# === CONFIG ===
-api_id = 25345192      # replace with your api_id
-api_hash = "c42c84c808b4d5fccdb080cf106f9a19"  # replace with your api_hash
-source_channel = -1002354707631   # channel username or ID
-target_channel = "PowerByForex"   # your channel username or ID
+
+# === CONFIG (from Render Environment Variables) ===
+api_id = int(os.getenv("API_ID"))
+api_hash = os.getenv("API_HASH")
+source_channel = int(os.getenv("SOURCE_CHANNEL"))
+target_channel = os.getenv("TARGET_CHANNEL")
 
 client = TelegramClient("forwarder", api_id, api_hash)
 translator = Translator()
 
-# Adjust prices
+# === Price Adjustments ===
 def adjust_prices(text):
     if not text:
         return text
@@ -28,6 +30,7 @@ def adjust_prices(text):
             text = text.replace(m.group(0), f"{asset} {new_price}")
     return text
 
+# === Event Handler ===
 @client.on(events.NewMessage(chats=source_channel))
 async def handler(event):
     text = event.raw_text
