@@ -1,1 +1,2 @@
-telethon googletrans==4.0.0-rc1
+telethon==1.36.0
+googletrans==4.0.0-rc1
