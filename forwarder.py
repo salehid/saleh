@@ -21,7 +21,7 @@ async def forward_message(event):
     message_text = event.message.message
     
     # Translate message (optional)
-    translated_text = GoogleTranslator(source='auto', target='en').translate(message_text)
+    translated_text = GoogleTranslator(source='auto', target='ar').translate(message_text)
     
     # Forward to target channel
     await client.send_message(target_channel, translated_text)
@@ -29,3 +29,4 @@ async def forward_message(event):
 # Run the client
 client.start()
 client.run_until_disconnected()
+
